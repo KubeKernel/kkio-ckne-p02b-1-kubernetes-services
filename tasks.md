@@ -15,7 +15,7 @@ This episode shows what kube-proxy generates for ClusterIP and NodePort Services
 ## Setup
 
 ```bash
-# Run as root or with CAP_NET_ADMIN — use docker-in-docker or a real VM
+# Needs a Linux host with Docker. The container gets CAP_NET_ADMIN so iptables works inside it;
 docker run --rm -it --cap-add NET_ADMIN --cap-add NET_RAW \
   --name p02-netlab nicolaka/netshoot:latest bash
 # netshoot already ships iptables, iproute2 and netcat; no apt-get install is needed.
@@ -73,6 +73,8 @@ iptables -t nat -A OUTPUT -j KUBE-SERVICES
 iptables -t nat -L KUBE-SERVICES -n --line-numbers
 iptables -t nat -L KUBE-SVC-DEMO -n --line-numbers
 iptables -t nat -L KUBE-SEP-DEMO1 -n
+timeout 2 nc -zv 10.96.0.10 80
+iptables -t nat -L KUBE-SERVICES -n -v
 ```
 
 ---
@@ -84,11 +86,11 @@ iptables -t nat -L KUBE-SEP-DEMO1 -n
 NodePort adds an extra KUBE-NODEPORTS chain:
 
 ```bash
-# kube-proxy's KUBE-SERVICES chain is reached from PREROUTING and OUTPUT.
-# Inside KUBE-SERVICES, a rule matching local node addresses jumps to KUBE-NODEPORTS:
-# -A KUBE-SERVICES -m addrtype --dst-type LOCAL -j KUBE-NODEPORTS
 # -m addrtype loads the addrtype match module; --dst-type LOCAL matches node-owned addresses
-# -A KUBE-NODEPORTS -p tcp --dport 30080 -j KUBE-SVC-<hash>
+iptables -t nat -N KUBE-NODEPORTS
+iptables -t nat -A KUBE-NODEPORTS -p tcp --dport 30080 -j KUBE-SVC-DEMO
+iptables -t nat -A KUBE-SERVICES -m addrtype --dst-type LOCAL -j KUBE-NODEPORTS
+iptables -t nat -L KUBE-NODEPORTS -n --line-numbers
 ```
 
 ---
