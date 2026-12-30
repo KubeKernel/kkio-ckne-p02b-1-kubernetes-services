@@ -1,0 +1,117 @@
+# Foundational Concepts and Tools Prerequisite 02b-1 – Kubernetes Services & NodePort
+
+Builds on Prerequisite 02a – iptables fundamentals.
+Continues in Prerequisite 02b-2 – Egress NAT, policy & persistence, which covers MASQUERADE, NetworkPolicy, and save/restore.
+The fake demo endpoints are not a working application. See
+visual recording and its application in
+Lab 02 Service NAT.
+
+**Covers prereqs for:** lab01-cni (KUBE-SERVICES chains), lab02-services-dns (ClusterIP DNAT and NodePort)
+
+This episode shows what kube-proxy generates for ClusterIP and NodePort Services and how to read those chains.
+
+---
+
+## Setup
+
+```bash
+# Run as root or with CAP_NET_ADMIN — use docker-in-docker or a real VM
+docker run --rm -it --cap-add NET_ADMIN --cap-add NET_RAW \
+  --name p02-netlab nicolaka/netshoot:latest bash
+# netshoot already ships iptables, iproute2 and netcat; no apt-get install is needed.
+# The video runs the same image detached with `sleep infinity` and prefixes each command
+# with `docker exec p02-netlab`.
+```
+
+---
+
+---
+
+## Task 1 – kube-proxy Chain Pattern (ClusterIP)
+
+When you create a ClusterIP service, kube-proxy creates this pattern. In a real
+cluster these nat chains live in the node netns; a Pod packet reaches them after
+crossing its veth pair. `KUBE-SEP` means **Service EndPoint**: one chain per
+ready endpoint, each holding that endpoint's DNAT rule.
+
+```
+KUBE-SERVICES
+  └── KUBE-SVC-<hash>          (matches clusterIP:port)
+        ├── KUBE-SEP-<hash1>   (50% probability → pod1)
+        └── KUBE-SEP-<hash2>   (100% = remaining → pod2)
+
+Each KUBE-SEP-* chain:
+  └── DNAT --to-destination <podIP>:<podPort>
+```
+
+```bash
+# Simulate a 2-endpoint ClusterIP service (10.96.0.10:80 → 2 pods)
+CLUSTER_IP="10.96.0.10"
+POD1="10.244.1.5"
+POD2="10.244.2.7"
+
+iptables -t nat -N KUBE-SVC-DEMO
+iptables -t nat -N KUBE-SEP-DEMO1
+iptables -t nat -N KUBE-SEP-DEMO2
+
+# Load balancing: 50% to pod1, then all remaining to pod2
+# -m statistic loads the statistic match module
+iptables -t nat -A KUBE-SVC-DEMO -m statistic --mode random --probability 0.5 -j KUBE-SEP-DEMO1
+iptables -t nat -A KUBE-SVC-DEMO -j KUBE-SEP-DEMO2
+
+# Each SEP chain does the actual DNAT
+iptables -t nat -A KUBE-SEP-DEMO1 -p tcp -j DNAT --to-destination ${POD1}:8080
+iptables -t nat -A KUBE-SEP-DEMO2 -p tcp -j DNAT --to-destination ${POD2}:8080
+
+# Build KUBE-SERVICES and add jump rules from PREROUTING and OUTPUT
+iptables -t nat -N KUBE-SERVICES
+iptables -t nat -A KUBE-SERVICES -d ${CLUSTER_IP}/32 -p tcp --dport 80 -j KUBE-SVC-DEMO
+iptables -t nat -A PREROUTING -j KUBE-SERVICES
+iptables -t nat -A OUTPUT -j KUBE-SERVICES
+
+# Inspect
+iptables -t nat -L KUBE-SERVICES -n --line-numbers
+iptables -t nat -L KUBE-SVC-DEMO -n --line-numbers
+iptables -t nat -L KUBE-SEP-DEMO1 -n
+```
+
+---
+
+---
+
+## Task 2 – NodePort Rules
+
+NodePort adds an extra KUBE-NODEPORTS chain:
+
+```bash
+# kube-proxy's KUBE-SERVICES chain is reached from PREROUTING and OUTPUT.
+# Inside KUBE-SERVICES, a rule matching local node addresses jumps to KUBE-NODEPORTS:
+# -A KUBE-SERVICES -m addrtype --dst-type LOCAL -j KUBE-NODEPORTS
+# -m addrtype loads the addrtype match module; --dst-type LOCAL matches node-owned addresses
+# -A KUBE-NODEPORTS -p tcp --dport 30080 -j KUBE-SVC-<hash>
+```
+
+---
+
+---
+
+## Summary: Service chain mapping
+
+| Chain | Lab relevance |
+|-------|--------------|
+| `KUBE-SERVICES` | lab01 task4, lab02 task4 — list services |
+| `KUBE-SVC-*` | lab02 task4 — trace ClusterIP to pods |
+| `KUBE-SEP-*` | lab02 task4 — identify endpoint IPs |
+| `KUBE-NODEPORTS` | lab02 task1 — NodePort inspection |
+
+---
+
+## Next
+
+Continue with Prerequisite 02b-2 – Egress NAT, policy & persistence.
+
+**Next:** Prerequisite 03 – DNS
+
+## Related CKNE labs
+
+Use this model in Lab 01 and Lab 02.
