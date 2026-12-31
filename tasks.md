@@ -19,8 +19,9 @@ This episode shows what kube-proxy generates for ClusterIP and NodePort Services
 docker run --rm -it --cap-add NET_ADMIN --cap-add NET_RAW \
   --name p02-netlab nicolaka/netshoot:latest bash
 # netshoot already ships iptables, iproute2 and netcat; no apt-get install is needed.
-# Later, `nc -zv 10.96.0.10 80` attempts a TCP connection to the fake Service IP:
-# no endpoint answers, but the first SYN triggers DNAT and bumps the rule counters.
+# Later, `nc -zv 10.96.0.10 80` tests the fake Service port: -z is zero-I/O mode
+# (connect only, no data) and -v is verbose; no endpoint answers, but the first SYN
+# triggers DNAT and bumps the rule counters.
 # The video runs the same image detached with `sleep infinity` and prefixes each command
 # with `docker exec p02-netlab`.
 ```
@@ -75,8 +76,9 @@ iptables -t nat -A OUTPUT -j KUBE-SERVICES
 iptables -t nat -L KUBE-SERVICES -n --line-numbers
 iptables -t nat -L KUBE-SVC-DEMO -n --line-numbers
 iptables -t nat -L KUBE-SEP-DEMO1 -n
-# Send a TCP SYN to the fake Service IP; timeout is expected, but the first
-# packet traverses KUBE-SERVICES -> KUBE-SVC -> KUBE-SEP and bumps the counters.
+# Send a TCP SYN to the fake Service IP: -z = zero-I/O connect test (no data),
+# -v = verbose; timeout is expected, but the first packet traverses
+# KUBE-SERVICES -> KUBE-SVC -> KUBE-SEP and bumps the counters.
 timeout 2 nc -zv 10.96.0.10 80
 iptables -t nat -L KUBE-SERVICES -n -v
 ```
