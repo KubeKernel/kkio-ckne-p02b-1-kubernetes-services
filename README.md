@@ -2,6 +2,8 @@
 
 Hands-on lab files for the CKNE course.
 
+**Video:** https://youtu.be/vkL-P344hrk
+
 Build `KUBE-SERVICES`, `KUBE-SVC`, and `KUBE-SEP` iptables chains by hand to see
 how kube-proxy implements ClusterIP Services, random load balancing, DNAT to Pod
 endpoints, and NodePort.
