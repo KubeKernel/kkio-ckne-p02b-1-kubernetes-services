@@ -24,9 +24,8 @@ docker run --rm -it --cap-add NET_ADMIN --cap-add NET_RAW \
 # triggers DNAT and bumps the rule counters.
 # The video runs the same image detached with `sleep infinity` and prefixes each command
 # with `docker exec p02-netlab`.
+# netshoot also ships tcpdump; Wireshark (or tshark) on the host can open the captured pcap.
 ```
-
----
 
 ---
 
@@ -82,9 +81,22 @@ iptables -t nat -L KUBE-SEP-DEMO1 -n
 # KUBE-SERVICES -> KUBE-SVC -> KUBE-SEP and bumps the counters.
 timeout 2 nc -zv 10.96.0.10 80
 iptables -t nat -L KUBE-SERVICES -n -v
-```
 
----
+# Optional: capture the translated SYN with tcpdump while the probe runs.
+# timeout -s INT 8 stops tcpdump with SIGINT after 8 seconds; -U flushes each packet;
+# -p skips promiscuous mode; -nn keeps numeric addresses and ports;
+# -i any listens on all interfaces.
+timeout -s INT 8 tcpdump -U -p -nn -i any -w - > packets.pcap &
+sleep 0.5
+timeout 2 nc -zv 10.96.0.10 80
+wait
+# On the host: docker cp p02-netlab:/packets.pcap . and open packets.pcap in Wireshark.
+# Display filter: tcp.flags.syn == 1
+# The translated SYN destination is the Pod endpoint chosen by KUBE-SVC
+# (10.244.1.5:8080 or 10.244.2.7:8080), not the Service ClusterIP 10.96.0.10:80.
+# Source 172.17.0.2 is the Docker lab container bridge IP, not a Pod IP.
+# No SYN-ACK follows because the demo endpoints are not real servers.
+```
 
 ---
 
