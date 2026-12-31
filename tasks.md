@@ -49,6 +49,7 @@ Each KUBE-SEP-* chain:
 
 ```bash
 # Simulate a 2-endpoint ClusterIP service (10.96.0.10:80 → 2 pods)
+# Service CIDR 10.96.0.0/12 -> ClusterIP 10.96.0.10; Pod CIDR 10.244.0.0/16 -> Pods 10.244.1.5, 10.244.2.7
 CLUSTER_IP="10.96.0.10"
 POD1="10.244.1.5"
 POD2="10.244.2.7"
