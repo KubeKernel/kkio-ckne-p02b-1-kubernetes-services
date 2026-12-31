@@ -1,7 +1,7 @@
 # Foundational Concepts and Tools Prerequisite 02b-1 – Kubernetes Services & NodePort
 
 Builds on Prerequisite 02a – iptables fundamentals.
-Continues in Prerequisite 02b-2 – Egress NAT, policy & persistence, which covers MASQUERADE, NetworkPolicy, and save/restore.
+Continues in Prerequisite 02b-2 – Egress NAT & NetworkPolicy and Prerequisite 02b-3 – iptables Persistence & Counters.
 The fake demo endpoints are not a working application. See
 visual recording and its application in
 Lab 02 Service NAT.

@@ -42,8 +42,9 @@ application response.
 
 The video, recordings, slides, narration scripts, and rendering configuration
 live outside this repository. The prerequisite builds on **CKNE Prerequisite 02a
-— iptables Fundamentals** and continues with **CKNE Prerequisite 02b-2 — Egress
-NAT, policy & persistence**.
+— iptables Fundamentals** and continues with **CKNE Prerequisite 02b-2 — Egress NAT
+& NetworkPolicy** and **CKNE Prerequisite 02b-3 — iptables Persistence
+& Counters**.
 
 ## Trademarks
 
