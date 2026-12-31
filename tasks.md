@@ -32,7 +32,7 @@ docker run --rm -it --cap-add NET_ADMIN --cap-add NET_RAW \
 ## Task 1 – kube-proxy Chain Pattern (ClusterIP)
 
 When you create a ClusterIP service, kube-proxy creates this pattern. In a real
-cluster these nat chains live in the node netns; a Pod packet reaches them after
+cluster these nat chains live in the node network namespace; a Pod packet reaches them after
 crossing its veth pair. `KUBE-SEP` means **Service EndPoint**: one chain per
 ready endpoint, each holding that endpoint's DNAT rule.
 
